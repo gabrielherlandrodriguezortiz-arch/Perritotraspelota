@@ -1,0 +1,827 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Proyecto Final - Perrito Vectorizado (Transformaciones Lineales) - Versión EXTENDIDA</title>
+<style>
+  :root{
+    --bg:#060814;
+    --panel: rgba(255,255,255,0.03);
+    --accent:#32d6ff;
+    --muted:#9bdff6;
+    --good:#7cffb2;
+    --danger:#ff6fb5;
+    --card: rgba(255,255,255,0.02);
+    --text:#dff6ff;
+  }
+  html,body{height:100%; margin:0; font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial; background:var(--bg); color:var(--text); overflow:hidden}
+  .app{
+    display:grid;
+    grid-template-columns: 360px 1fr;
+    gap:12px;
+    height:100vh;
+    padding:12px;
+    box-sizing:border-box;
+    align-items:stretch;
+  }
+
+  /* LEFT PANEL */
+  .panel{
+    background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+    border-radius:12px;
+    padding:12px;
+    box-shadow: 0 10px 30px rgba(0,0,0,.6);
+    overflow:auto;
+  }
+  .panel h3{margin:6px 0 8px 0; color:var(--good)}
+  .group{margin-bottom:10px; padding:8px; border-radius:8px; background:var(--card)}
+  .row{display:flex; gap:8px; align-items:center}
+  .btn{
+    background:linear-gradient(180deg,var(--good), #38e69e);
+    color:#042017; padding:8px 10px; border-radius:8px; border:0; cursor:pointer; font-weight:700;
+  }
+  .btn-ghost{background:transparent; border:1px solid rgba(255,255,255,0.06); padding:8px; border-radius:8px; color:var(--muted); cursor:pointer}
+  .small{font-size:13px; color:var(--muted)}
+  label{display:block; font-size:13px; color:#cfefff; margin-bottom:6px}
+  input[type=range]{width:100%}
+  .toggle{display:inline-flex; align-items:center; gap:8px; cursor:pointer; user-select:none}
+  .kbd{background:rgba(255,255,255,0.04); padding:6px 8px; border-radius:6px; font-weight:700; color:var(--muted)}
+  .matrixBox{background:rgba(0,0,0,0.18); padding:8px; border-radius:8px; color:#bfe8ff; font-family:monospace; white-space:pre;}
+
+  /* CANVAS AREA */
+  .canvasWrap{position:relative; border-radius:12px; overflow:hidden; box-shadow: 0 10px 30px rgba(0,0,0,.6)}
+  canvas{display:block; width:100%; height:100%;}
+  .hud{
+    position:absolute; left:16px; bottom:16px; background:rgba(10,20,30,0.45); padding:10px 12px; border-radius:8px; color:var(--muted); font-size:14px; backdrop-filter: blur(4px);
+  }
+  .topRight{
+    position:absolute; right:16px; top:16px; background:rgba(0,0,0,0.35); padding:8px 10px; border-radius:8px; color:var(--muted);
+  }
+  .badge{font-weight:700; color:var(--good)}
+  .credits{position:absolute; right:16px; bottom:16px; color:#5fa6d0; font-size:12px;}
+
+  /* responsive small */
+  @media (max-width:900px){
+    .app{grid-template-columns: 1fr; grid-template-rows: auto 1fr}
+    .panel{order:2; height:40vh; overflow:auto}
+    .canvasWrap{order:1; height:60vh}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="panel">
+    <h3>Controles — Perrito Vectorizado (EXTENDIDO)</h3>
+
+    <div class="group">
+      <div class="small">Simulación</div>
+      <div style="display:flex; gap:8px; margin-top:8px;">
+        <button id="playPause" class="btn-ghost">⏯️ Pausa</button>
+        <button id="resetBtn" class="btn-ghost">↺ Reiniciar</button>
+        <button id="stopBtn" class="btn-ghost">⏹️ Detener</button>
+      </div>
+
+      <div style="display:flex; gap:8px; margin-top:8px;">
+        <button id="doubleSpeed" class="btn-ghost">⏩ x2</button>
+        <button id="halfSpeed" class="btn-ghost">⏪ x0.5</button>
+        <button id="invertDir" class="btn-ghost">↔️ Invertir</button>
+      </div>
+
+      <div style="margin-top:8px">
+        <label>Velocidad general: <span id="speedVal">1.00</span></label>
+        <input id="speed" type="range" min="0.2" max="3" step="0.05" value="1">
+      </div>
+    </div>
+
+    <div class="group">
+      <div class="small">Transformaciones lineales</div>
+      <div style="display:flex; gap:8px; margin-top:8px; flex-wrap:wrap;">
+        <button id="rotBtn" class="btn-ghost">🔁 Rotar +15°</button>
+        <button id="scaleXBtn" class="btn-ghost">↔️ Escalar X 1.2</button>
+        <button id="scaleYBtn" class="btn-ghost">↕️ Escalar Y 0.8</button>
+        <button id="reflectX" class="btn-ghost">🔃 Reflejar X</button>
+        <button id="reflectY" class="btn-ghost">🔃 Reflejar Y</button>
+        <button id="shearBtn" class="btn-ghost">↗︎ Shear</button>
+        <button id="randTrans" class="btn-ghost">🎲 Aleatorio</button>
+        <button id="resetTrans" class="btn-ghost">♻️ Reset Transform</button>
+      </div>
+      <div style="margin-top:8px" class="small">Estas transformaciones se aplican al perrito (matriz afín 3×3).</div>
+    </div>
+
+    <div class="group">
+      <div class="small">Visual / Efectos</div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <label class="toggle"><input id="toggleGrid" type="checkbox" checked> Grid</label>
+        <label class="toggle"><input id="toggleFootprints" type="checkbox"> Huellas</label>
+        <label class="toggle"><input id="toggleShadows" type="checkbox" checked> Sombras</label>
+        <label class="toggle"><input id="toggleReflect" type="checkbox"> Reflejo</label>
+        <label class="toggle"><input id="toggleTrails" type="checkbox" checked> Traza</label>
+      </div>
+
+      <div style="margin-top:8px">
+        <label>Tamaño mundo (unidades ancho): <span id="unitsVal">16</span></label>
+        <input id="units" type="range" min="8" max="36" step="1" value="16">
+      </div>
+
+      <div style="margin-top:8px">
+        <label>Objeto en suelo:</label>
+        <select id="objectSelect" style="width:100%; padding:8px; border-radius:8px; background:rgba(255,255,255,0.02); color:var(--muted);">
+          <option value="sock">Calcetín</option>
+          <option value="bone">Hueso</option>
+          <option value="ball">Pelota</option>
+        </select>
+      </div>
+      <div style="margin-top:8px">
+        <label>Posición X del objeto: <span id="sockXVal">6</span></label>
+        <input id="sockX" type="range" min="2" max="32" step="0.5" value="6">
+      </div>
+    </div>
+
+    <div class="group">
+      <div class="small">Análisis / Matemáticas</div>
+      <div style="display:flex; gap:8px; margin-top:8px;">
+        <button id="showMatrixBtn" class="btn-ghost">📐 Mostrar matriz</button>
+        <button id="showBasisBtn" class="btn-ghost">e₁,e₂ transformados</button>
+        <button id="showMultSteps" class="btn-ghost">✳️ Mostrar pasos mult.</button>
+      </div>
+      <div style="margin-top:8px">
+        <div class="small">Matriz actual (3×3)</div>
+        <div id="matrixBox" class="matrixBox">[1 0 0
+ 0 1 0
+ 0 0 1]</div>
+      </div>
+    </div>
+
+    <div class="group">
+      <div class="small">Temas & Audio</div>
+      <div style="display:flex; gap:8px; margin-top:8px;">
+        <button id="themePro" class="btn-ghost">🌌 Pro Digital</button>
+        <button id="themeClassic" class="btn-ghost">📘 Clásico</button>
+        <button id="themeViolet" class="btn-ghost">🟣 Nocturno</button>
+      </div>
+      <div style="margin-top:8px; display:flex; gap:8px;">
+        <label class="toggle"><input id="soundToggle" type="checkbox" checked> Sonidos</label>
+      </div>
+    </div>
+
+    <div class="group">
+      <div class="small">Ayuda rápida</div>
+      <div class="small" style="margin-top:8px">
+        - Usa <span class="kbd">Reiniciar</span> para volver al estado inicial.<br>
+        - <span class="kbd">Aleatorio</span> aplica transformaciones compuestas (útil para demo).<br>
+        - <span class="kbd">Mostrar matriz</span> te enseña la matriz afín usada (útil en la defensa).
+      </div>
+    </div>
+
+    <div style="margin-top:8px; color:#8ed6ff; font-size:12px">¡Hecho con Canvas, matrices 3×3 y amor, bro!</div>
+  </div>
+
+  <div class="canvasWrap" id="canvasContainer">
+    <canvas id="c2d"></canvas>
+    <div class="hud" id="coordHud">Coordenadas: (0.00, 0.00)</div>
+    <div class="topRight" id="stateLabel">Estado: <span class="badge">Listo</span></div>
+    <div class="credits">Proyecto: Transformaciones Lineales • Perrito Vectorizado (EXTENDIDO)</div>
+  </div>
+</div>
+
+<script>
+/* -----------------------------------------
+   Proyecto EXTENDIDO - Perrito Vectorizado
+   - Canvas 2D
+   - Matrices 3x3 afines
+   - Muchas UI features
+----------------------------------------- */
+
+// Canvas setup (full area of container)
+const canvas = document.getElementById('c2d');
+const ctx = canvas.getContext('2d', { alpha: true });
+const container = document.getElementById('canvasContainer');
+let DPR = window.devicePixelRatio || 1;
+
+function fitCanvas(){
+  DPR = window.devicePixelRatio || 1;
+  canvas.style.width = container.clientWidth + 'px';
+  canvas.style.height = container.clientHeight + 'px';
+  canvas.width = Math.floor(container.clientWidth * DPR);
+  canvas.height = Math.floor(container.clientHeight * DPR);
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+}
+new ResizeObserver(fitCanvas).observe(container);
+fitCanvas();
+
+/* ---------- World / view ---------- */
+let world = {
+  unitsX: 16,
+  minX: -4,
+  maxX: 12,
+  minY: -8,
+  maxY: 8,
+};
+function updateWorld(unitsX){
+  world.unitsX = unitsX;
+  const aspect = canvas.clientWidth / canvas.clientHeight;
+  const unitsY = unitsX / aspect;
+  world.minX = -Math.round(unitsX * 0.25);
+  world.maxX = world.minX + unitsX;
+  world.minY = -unitsY/2;
+  world.maxY = unitsY/2;
+}
+updateWorld(world.unitsX);
+
+function worldToCanvas(x,y){
+  const W = canvas.clientWidth, H = canvas.clientHeight;
+  const sx = W / (world.maxX - world.minX);
+  const sy = H / (world.maxY - world.minY);
+  const cx = (x - world.minX) * sx;
+  const cy = H - (y - world.minY) * sy;
+  return {cx, cy};
+}
+function canvasToWorld(cx, cy){
+  const W = canvas.clientWidth, H = canvas.clientHeight;
+  const sx = W / (world.maxX - world.minX);
+  const sy = H / (world.maxY - world.minY);
+  const x = cx / sx + world.minX;
+  const y = (H - cy) / sy + world.minY;
+  return {x,y};
+}
+function scaleLength(worldLen){
+  const W = canvas.clientWidth, H = canvas.clientHeight;
+  const sx = W / (world.maxX - world.minX);
+  const sy = H / (world.maxY - world.minY);
+  return Math.max(1, Math.min(140, Math.sqrt(sx*sx + sy*sy)/Math.sqrt(2) * worldLen));
+}
+
+/* ---------- Matrix utilities (3x3) ---------- */
+function matIdentity(){ return [1,0,0, 0,1,0, 0,0,1]; }
+function matMult(a,b){
+  const r=new Array(9);
+  for(let i=0;i<3;i++){
+    for(let j=0;j<3;j++){
+      let s=0;
+      for(let k=0;k<3;k++) s += a[i*3+k]*b[k*3+j];
+      r[i*3+j]=s;
+    }
+  }
+  return r;
+}
+function matTranslate(tx,ty){ return [1,0,tx, 0,1,ty, 0,0,1]; }
+function matScale(sx,sy){ return [sx,0,0, 0,sy,0, 0,0,1]; }
+function matRotate(rad){ const c=Math.cos(rad), s=Math.sin(rad); return [c,-s,0, s,c,0, 0,0,1]; }
+function matShear(shx, shy){ return [1, shx, 0, shy, 1, 0, 0,0,1]; }
+function matReflectX(){ return [1,0,0, 0,-1,0, 0,0,1]; }
+function matReflectY(){ return [-1,0,0, 0,1,0, 0,0,1]; }
+function applyMatToPoint(m, x, y){
+  const nx = m[0]*x + m[1]*y + m[2];
+  const ny = m[3]*x + m[4]*y + m[5];
+  return [nx, ny];
+}
+
+/* ---------- State ---------- */
+const state = {
+  pos: {x:0, y:0},
+  originX: 0,
+  dir: 1,
+  speed: 1,
+  active: true,
+  stepPhase: 0,
+  hasObj: false,
+  objX: 6,
+  objType: 'sock',
+  transformMat: matIdentity(), // composed transform applied to dog local coords
+  showGrid: true,
+  showFootprints: false,
+  showShadows: true,
+  showReflect: false,
+  showTrails: true,
+  footprints: [], // array of world points
+  trail: [], // small history for trajectory
+  basisShown: false,
+  showMultSteps: false,
+  soundOn: true,
+};
+
+/* ---------- Audio (simple) ---------- */
+const AudioCtx = window.AudioContext || window.webkitAudioContext;
+let audioCtx = null;
+function ensureAudio(){
+  if(!audioCtx) audioCtx = new AudioCtx();
+}
+function playStepSound(){
+  if(!state.soundOn) return;
+  ensureAudio();
+  const o = audioCtx.createOscillator();
+  const g = audioCtx.createGain();
+  o.type='sine';
+  o.frequency.value = 450 + Math.random()*80;
+  g.gain.value = 0.0001;
+  o.connect(g); g.connect(audioCtx.destination);
+  o.start();
+  g.gain.exponentialRampToValueAtTime(0.02, audioCtx.currentTime+0.01);
+  g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime+0.16);
+  o.stop(audioCtx.currentTime+0.18);
+}
+function playPickup(){
+  if(!state.soundOn) return;
+  ensureAudio();
+  const o = audioCtx.createOscillator();
+  const g = audioCtx.createGain();
+  o.type='triangle';
+  o.frequency.value = 720;
+  g.gain.value = 0.0001;
+  o.connect(g); g.connect(audioCtx.destination);
+  o.start();
+  g.gain.exponentialRampToValueAtTime(0.06, audioCtx.currentTime+0.02);
+  g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime+0.35);
+  o.stop(audioCtx.currentTime+0.36);
+}
+
+/* ---------- Grid / Axes drawing ---------- */
+function drawGrid(){
+  if(!state.showGrid) return;
+  const W = canvas.clientWidth, H = canvas.clientHeight;
+  const minor = 1, major = 2;
+  ctx.save();
+  // background subtle gradient
+  const grad = ctx.createLinearGradient(0,0,0,H);
+  grad.addColorStop(0, 'rgba(15,22,36,0.35)');
+  grad.addColorStop(1, 'rgba(6,10,20,0.35)');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0,0,W,H);
+
+  // vertical lines
+  for(let gx = Math.ceil(world.minX); gx <= world.maxX; gx += minor){
+    const {cx} = worldToCanvas(gx,0);
+    ctx.beginPath();
+    ctx.moveTo(cx,0); ctx.lineTo(cx,H);
+    ctx.strokeStyle = (gx % major === 0) ? 'rgba(50,214,255,0.08)' : 'rgba(25,40,70,0.04)';
+    ctx.lineWidth = (gx % major === 0) ? 1.2 : 0.8;
+    ctx.stroke();
+  }
+  // horizontal
+  for(let gy = Math.ceil(world.minY); gy <= world.maxY; gy += minor){
+    const {cy} = worldToCanvas(0,gy);
+    ctx.beginPath();
+    ctx.moveTo(0,cy); ctx.lineTo(W,cy);
+    ctx.strokeStyle = (gy % major === 0) ? 'rgba(50,214,255,0.06)' : 'rgba(20,36,60,0.03)';
+    ctx.lineWidth = (gy % major === 0) ? 1.2 : 0.6;
+    ctx.stroke();
+  }
+
+  // axes
+  const xAxisY = worldToCanvas(0,0).cy;
+  ctx.beginPath(); ctx.moveTo(0,xAxisY); ctx.lineTo(W,xAxisY); ctx.strokeStyle='rgba(50,214,255,0.22)'; ctx.lineWidth=2; ctx.stroke();
+  const yAxisX = worldToCanvas(0,0).cx;
+  ctx.beginPath(); ctx.moveTo(yAxisX,0); ctx.lineTo(yAxisX,H); ctx.strokeStyle='rgba(50,214,255,0.22)'; ctx.lineWidth=2; ctx.stroke();
+
+  // numbers
+  ctx.font = "12px Inter, Arial";
+  ctx.fillStyle = "#9bdff6";
+  ctx.textAlign = "center"; ctx.textBaseline='top';
+  for(let gx = Math.ceil(world.minX); gx <= world.maxX; gx++){
+    const {cx, cy} = worldToCanvas(gx,0);
+    if(cx < -10 || cx > W+10) continue;
+    ctx.fillText(gx.toString(), cx, cy+6);
+  }
+  ctx.textAlign = "right"; ctx.textBaseline = "middle";
+  for(let gy = Math.ceil(world.minY); gy <= world.maxY; gy++){
+    const {cx, cy} = worldToCanvas(0,gy);
+    if(cy < -10 || cy > H+10) continue;
+    if(Math.abs(gy) < 1e-6) continue;
+    ctx.fillText(gy.toString(), cx-6, cy);
+  }
+
+  // labels
+  ctx.fillStyle = '#7cffb2'; ctx.font = "13px Inter, Arial";
+  ctx.textAlign = 'left'; ctx.fillText('X', W - 26, xAxisY - 18);
+  ctx.fillText('Y', yAxisX + 8, 10);
+
+  ctx.restore();
+}
+
+/* ---------- Draw object (sock, bone, ball) ---------- */
+function drawObjectAt(worldX, worldY, type){
+  const p = worldToCanvas(worldX, worldY);
+  ctx.save();
+  ctx.translate(p.cx, p.cy);
+  if(type==='sock'){
+    ctx.scale(0.8,0.8);
+    ctx.beginPath();
+    ctx.moveTo(0,0);
+    ctx.bezierCurveTo(6,-8,18,-6,20,4);
+    ctx.lineTo(20,20);
+    ctx.quadraticCurveTo(10,30,-2,20);
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(255,110,160,0.98)';
+    ctx.fill();
+    ctx.lineWidth = 1.5; ctx.strokeStyle='rgba(200,60,120,0.95)'; ctx.stroke();
+  } else if(type==='bone'){
+    ctx.beginPath();
+    ctx.moveTo(-6,0);
+    ctx.arc(-12,0,6,0,Math.PI*2);
+    ctx.moveTo(6,0);
+    ctx.arc(12,0,6,0,Math.PI*2);
+    ctx.moveTo(-6,0); ctx.lineTo(6,0);
+    ctx.strokeStyle='rgba(255,245,210,0.98)'; ctx.lineWidth=3; ctx.stroke();
+  } else if(type==='ball'){
+    ctx.beginPath(); ctx.arc(0,8,10,0,Math.PI*2); ctx.fillStyle='rgba(255,200,80,0.95)'; ctx.fill();
+    ctx.lineWidth=2; ctx.strokeStyle='rgba(200,140,20,0.95)'; ctx.stroke();
+  }
+  ctx.restore();
+}
+
+/* ---------- Dog model drawing (local coords) ---------- */
+function drawDog(transformMat, stepPhase, hasObj){
+  // Helper to transform local -> world pixel
+  function L(px,py){
+    const [wx,wy] = applyMatToPoint(transformMat, px, py);
+    return worldToCanvas(wx, wy);
+  }
+
+  // body
+  const body = L(0,0);
+  const bodyRx = scaleLength(1.6 * (1 + 0.035*Math.sin(stepPhase*2)));
+  const bodyRy = scaleLength(0.9 * (1 - 0.03*Math.sin(stepPhase*2)));
+  ctx.beginPath();
+  ctx.ellipse(body.cx, body.cy, bodyRx, bodyRy, 0, 0, Math.PI*2);
+  ctx.fillStyle = 'rgba(255,216,155,0.98)'; ctx.fill();
+  ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(217,167,106,0.9)'; ctx.stroke();
+
+  // head
+  const head = L(1.3,0.6);
+  const headR = scaleLength(0.6 * (1 + 0.02*Math.cos(stepPhase*3)));
+  ctx.beginPath(); ctx.arc(head.cx, head.cy, headR, 0, Math.PI*2);
+  ctx.fillStyle = 'rgba(255,230,180,0.98)'; ctx.fill(); ctx.stroke();
+
+  // eye
+  const eye = L(1.45,0.7);
+  ctx.beginPath(); ctx.arc(eye.cx, eye.cy, Math.max(1, headR*0.15),0,Math.PI*2); ctx.fillStyle='#222'; ctx.fill();
+
+  // snout
+  const sn1 = worldToCanvas(...applyMatToPoint(transformMat, 1.8, 0.5));
+  const sn2 = worldToCanvas(...applyMatToPoint(transformMat, 2.05, 0.45));
+  ctx.beginPath(); ctx.moveTo(sn1.cx, sn1.cy); ctx.lineTo(sn2.cx, sn2.cy); ctx.strokeStyle='rgba(80,40,20,0.9)'; ctx.lineWidth=1.8; ctx.stroke();
+
+  // tail
+  const tailB = L(-1.2, 0.25);
+  const tailT = L(-1.8, 0.7 + 0.12*Math.sin(stepPhase*6));
+  ctx.beginPath(); ctx.moveTo(tailB.cx, tailB.cy);
+  ctx.quadraticCurveTo((tailB.cx + tailT.cx)/2 - 10, (tailB.cy + tailT.cy)/2, tailT.cx, tailT.cy);
+  ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(217,167,106,0.95)'; ctx.stroke();
+
+  // legs
+  const legPositions = [
+    {x:0.7, y:-0.85, phase:0},
+    {x:-0.1, y:-0.85, phase:Math.PI},
+    {x:0.5, y:-0.85, phase:Math.PI},
+    {x:-0.3, y:-0.85, phase:0}
+  ];
+  for(let i=0;i<legPositions.length;i++){
+    const lp = legPositions[i];
+    const footOsc = Math.max(-0.14, -0.14 * Math.sin(stepPhase*4 + lp.phase));
+    const hip = L(lp.x, lp.y);
+    const knee = L(lp.x, lp.y - 0.25 + 0.06*Math.sin(stepPhase*6 + lp.phase));
+    const foot = L(lp.x, lp.y + footOsc);
+    ctx.beginPath(); ctx.moveTo(hip.cx, hip.cy); ctx.lineTo(knee.cx, knee.cy); ctx.lineTo(foot.cx, foot.cy);
+    ctx.lineWidth = 3; ctx.lineCap='round'; ctx.strokeStyle='rgba(180,100,50,0.98)'; ctx.stroke();
+    const footR = Math.max(2, scaleLength(0.18 * (1 + 0.25*Math.max(0, Math.sin(stepPhase*4 + lp.phase)))));
+    ctx.beginPath(); ctx.arc(foot.cx, foot.cy, footR, 0, Math.PI*2); ctx.fillStyle='#523017'; ctx.fill();
+    // draw footprints on world if toggled and foot touches ground (approx)
+    if(state.showFootprints && Math.abs(footOsc) < 0.03){
+      state.footprints.push({x: applyMatToPoint(transformMat, lp.x, lp.y)[0], y: applyMatToPoint(transformMat, lp.x, lp.y)[1]});
+      if(state.footprints.length > 200) state.footprints.shift();
+    }
+  }
+
+  // if has object, draw object near mouth
+  if(hasObj){
+    const sockP = L(1.95, 0.45);
+    drawObjectAt(canvasToWorld(sockP.cx, sockP.cy).x, canvasToWorld(sockP.cx, sockP.cy).y, state.objType);
+  }
+}
+
+/* ---------- Footprints & trails ---------- */
+function drawFootprints(){
+  if(!state.showFootprints || state.footprints.length===0) return;
+  ctx.save();
+  for(let i=0;i<state.footprints.length;i++){
+    const p = state.footprints[i];
+    const c = worldToCanvas(p.x, p.y);
+    const alpha = (i+1)/state.footprints.length * 0.8;
+    ctx.beginPath(); ctx.arc(c.cx, c.cy, 4, 0, Math.PI*2); ctx.fillStyle = `rgba(120,60,30,${alpha})`; ctx.fill();
+  }
+  ctx.restore();
+}
+function drawTrail(){
+  if(!state.showTrails || state.trail.length < 2) return;
+  ctx.save();
+  ctx.beginPath();
+  for(let i=0;i<state.trail.length;i++){
+    const p = state.trail[i];
+    const c = worldToCanvas(p.x, p.y);
+    if(i===0) ctx.moveTo(c.cx, c.cy); else ctx.lineTo(c.cx, c.cy);
+  }
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = 'rgba(140,220,255,0.7)';
+  ctx.stroke();
+  ctx.restore();
+}
+
+/* ---------- Basis vectors visualization ---------- */
+function drawBasis(mat){
+  const origin = worldToCanvas(0,0);
+  const e1 = applyMatToPoint(mat, 1,0);
+  const e2 = applyMatToPoint(mat, 0,1);
+  const e1c = worldToCanvas(e1[0], e1[1]);
+  const e2c = worldToCanvas(e2[0], e2[1]);
+  ctx.save();
+  ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(origin.cx, origin.cy); ctx.lineTo(e1c.cx, e1c.cy);
+  ctx.strokeStyle = 'rgba(255,140,20,0.95)'; ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(origin.cx, origin.cy); ctx.lineTo(e2c.cx, e2c.cy);
+  ctx.strokeStyle = 'rgba(120,200,255,0.95)'; ctx.stroke();
+  // labels
+  ctx.fillStyle = '#ffdca6'; ctx.font = '13px Inter, Arial';
+  ctx.fillText('T(e₁)', e1c.cx+6, e1c.cy+6);
+  ctx.fillText('T(e₂)', e2c.cx+6, e2c.cy+6);
+  ctx.restore();
+}
+
+/* ---------- State machine / Simulation ---------- */
+let last = performance.now();
+
+function resetAll(){
+  state.pos.x = state.originX;
+  state.pos.y = 0;
+  state.dir = 1;
+  state.stepPhase = 0;
+  state.hasObj = false;
+  state.transformMat = matIdentity();
+  state.footprints = [];
+  state.trail = [];
+  updateHUD('Listo');
+}
+resetAll();
+
+function updateHUD(text){
+  document.getElementById('stateLabel').innerHTML = 'Estado: <span class="badge">' + text + '</span>';
+}
+
+function animate(now){
+  const dt = Math.min(0.05, (now - last)/1000);
+  last = now;
+  if(state.active){
+    state.stepPhase += dt * (2.8 * state.speed);
+    // move along X
+    state.pos.x += state.dir * dt * (1.2 * state.speed);
+    // trail
+    state.trail.push({x: state.pos.x, y: state.pos.y});
+    if(state.trail.length>300) state.trail.shift();
+
+    // detect pick up
+    if(!state.hasObj && state.dir > 0 && state.pos.x >= state.objX){
+      state.hasObj = true;
+      state.dir = -1;
+      if(state.soundOn) playPickup();
+      updateHUD('Recogió objeto, regresando');
+    }
+
+    // detect back to origin
+    if(state.hasObj && state.dir < 0 && state.pos.x <= state.originX + 0.02){
+      state.pos.x = state.originX;
+      state.active = false;
+      state.dir = 0;
+      updateHUD('Regresó · Listo');
+    }
+
+    // footsteps sound approx when stepPhase crosses multiples
+    if(Math.floor(state.stepPhase*8) !== Math.floor((state.stepPhase - dt*2.8)*8)){
+      if(state.soundOn) playStepSound();
+    }
+  }
+
+  // redrawing
+  ctx.clearRect(0,0,canvas.clientWidth, canvas.clientHeight);
+
+  // optional shadow
+  if(state.showShadows){
+    ctx.save();
+    ctx.shadowColor = 'rgba(0,0,0,0.55)';
+    ctx.shadowBlur = 12;
+  }
+
+  // grid and axes
+  drawGrid();
+
+  if(state.showReflect){
+    // draw reflection (mirror on X axis)
+    ctx.save();
+    ctx.globalAlpha = 0.12;
+    ctx.scale(1,-1);
+    ctx.translate(0, -canvas.clientHeight);
+    // draw dog mirrored by using mirrored transform (we'll flip world around X=0 by negative Y)
+    // simpler: draw ground object mirrored too
+    // (we won't overcomplicate; draw a translucent trail)
+    ctx.restore();
+  }
+
+  // draw object on ground if not picked
+  if(!state.hasObj){
+    drawObjectAt(state.objX, 0.6, state.objType);
+  }
+
+  // compose dog world transform: translate(pos) * transformMat * scale bobbing
+  const bob = 0.08 * Math.sin(state.stepPhase*2);
+  const base = matMult(matTranslate(state.pos.x, state.pos.y + bob), matRotate(0));
+  const overallScale = 1 + 0.03*Math.sin(state.stepPhase*2);
+  let composed = matMult(base, matScale(overallScale, overallScale));
+  // apply the extra per-dog transformMat (local deformation)
+  composed = matMult(composed, state.transformMat);
+
+  // draw footprints & trail
+  drawTrail();
+  drawFootprints();
+
+  // draw dog
+  drawDog(composed, state.stepPhase, state.hasObj);
+
+  // draw object attached to dog if hasObj
+  if(state.hasObj){
+    // draw object near mouth using local transform as done in drawDog (approx)
+    const sockLocal = applyMatToPoint(composed, 1.95, 0.45);
+    drawObjectAt(sockLocal[0], sockLocal[1], state.objType);
+  }
+
+  // basis vectors if requested (use transformMat without translation)
+  if(state.basisShown){
+    // Use transformMat (only linear part) multiplied by position to show effect
+    // For clarity draw basis at origin
+    drawBasis(state.transformMat);
+  }
+
+  // matrix display
+  const matBox = document.getElementById('matrixBox');
+  const m = state.transformMat;
+  matBox.textContent = `[ ${m[0].toFixed(3)} ${m[1].toFixed(3)} ${m[2].toFixed(3)}
+  ${m[3].toFixed(3)} ${m[4].toFixed(3)} ${m[5].toFixed(3)}
+  ${m[6].toFixed(3)} ${m[7].toFixed(3)} ${m[8].toFixed(3)} ]`;
+
+  // HUD coords
+  document.getElementById('coordHud').innerText = `Coordenadas: (${state.pos.x.toFixed(2)}, ${state.pos.y.toFixed(2)})`;
+
+  // restore shadow state
+  if(state.showShadows) ctx.restore();
+
+  requestAnimationFrame(animate);
+}
+requestAnimationFrame(animate);
+
+/* ---------- UI Bindings ---------- */
+document.getElementById('speed').addEventListener('input', (e)=>{
+  state.speed = parseFloat(e.target.value);
+  document.getElementById('speedVal').innerText = state.speed.toFixed(2);
+});
+document.getElementById('units').addEventListener('input', (e)=>{
+  const v = parseInt(e.target.value);
+  document.getElementById('unitsVal').innerText = v;
+  updateWorld(v);
+  fitCanvas();
+});
+document.getElementById('sockX').addEventListener('input', (e)=>{
+  const v = parseFloat(e.target.value);
+  state.objX = v;
+  document.getElementById('sockXVal').innerText = v;
+});
+document.getElementById('objectSelect').addEventListener('change', (e)=>{
+  state.objType = e.target.value;
+});
+
+/* Play / Pause / Reset / Stop */
+const playPauseBtn = document.getElementById('playPause');
+playPauseBtn.addEventListener('click', ()=>{
+  state.active = !state.active;
+  playPauseBtn.textContent = state.active ? '⏯️ Pausa' : '▶️ Reanudar';
+  updateHUD(state.active ? 'Corriendo' : 'Pausado');
+});
+document.getElementById('resetBtn').addEventListener('click', ()=>{
+  resetAll();
+  state.active = true;
+  playPauseBtn.textContent = '⏯️ Pausa';
+});
+document.getElementById('stopBtn').addEventListener('click', ()=>{
+  state.active = false;
+  updateHUD('Detenido');
+});
+
+/* speed quick */
+document.getElementById('doubleSpeed').addEventListener('click', ()=>{
+  state.speed *= 2; if(state.speed>4) state.speed=4;
+  document.getElementById('speed').value = state.speed; document.getElementById('speedVal').innerText = state.speed.toFixed(2);
+});
+document.getElementById('halfSpeed').addEventListener('click', ()=>{
+  state.speed *= 0.5; if(state.speed<0.1) state.speed=0.1;
+  document.getElementById('speed').value = state.speed; document.getElementById('speedVal').innerText = state.speed.toFixed(2);
+});
+document.getElementById('invertDir').addEventListener('click', ()=>{
+  state.dir *= -1;
+});
+
+/* transform buttons */
+document.getElementById('rotBtn').addEventListener('click', ()=>{
+  const R = matRotate(Math.PI/12); // 15°
+  state.transformMat = matMult(state.transformMat, R);
+});
+document.getElementById('scaleXBtn').addEventListener('click', ()=>{
+  state.transformMat = matMult(state.transformMat, matScale(1.2, 1));
+});
+document.getElementById('scaleYBtn').addEventListener('click', ()=>{
+  state.transformMat = matMult(state.transformMat, matScale(1, 0.8));
+});
+document.getElementById('reflectX').addEventListener('click', ()=>{
+  state.transformMat = matMult(state.transformMat, matReflectX());
+});
+document.getElementById('reflectY').addEventListener('click', ()=>{
+  state.transformMat = matMult(state.transformMat, matReflectY());
+});
+document.getElementById('shearBtn').addEventListener('click', ()=>{
+  state.transformMat = matMult(state.transformMat, matShear(0.4, 0));
+});
+document.getElementById('randTrans').addEventListener('click', ()=>{
+  const ang = (Math.random()-0.5)*Math.PI/2;
+  const sx = 0.7 + Math.random()*1.4;
+  const sy = 0.7 + Math.random()*1.4;
+  const sh = (Math.random()-0.5)*0.8;
+  const rand = matMult(matRotate(ang), matMult(matScale(sx,sy), matShear(sh,0)));
+  state.transformMat = matMult(state.transformMat, rand);
+});
+document.getElementById('resetTrans').addEventListener('click', ()=>{
+  state.transformMat = matIdentity();
+});
+
+/* visual toggles */
+document.getElementById('toggleGrid').addEventListener('change', (e)=> state.showGrid = e.target.checked);
+document.getElementById('toggleFootprints').addEventListener('change', (e)=> state.showFootprints = e.target.checked);
+document.getElementById('toggleShadows').addEventListener('change', (e)=> state.showShadows = e.target.checked);
+document.getElementById('toggleReflect').addEventListener('change', (e)=> state.showReflect = e.target.checked);
+document.getElementById('toggleTrails').addEventListener('change', (e)=> state.showTrails = e.target.checked);
+
+/* matrix / basis / mult steps */
+document.getElementById('showMatrixBtn').addEventListener('click', ()=>{
+  const box = document.getElementById('matrixBox');
+  box.style.display = box.style.display === 'block' ? 'none' : 'block';
+});
+document.getElementById('showBasisBtn').addEventListener('click', ()=>{
+  state.basisShown = !state.basisShown;
+});
+document.getElementById('showMultSteps').addEventListener('click', ()=>{
+  state.showMultSteps = !state.showMultSteps;
+  if(state.showMultSteps){
+    // quick visual popup (alert style)
+    alert('Ejemplo de multiplicaciones: T = Translate(tx,ty) * Scale(sx,sy) * R(θ)\nSe muestran en consola (abre DevTools).');
+    console.log('Matriz actual:', state.transformMat);
+  }
+});
+
+/* themes */
+document.getElementById('themePro').addEventListener('click', ()=>{
+  document.documentElement.style.setProperty('--bg','#060814');
+  document.documentElement.style.setProperty('--good','#7cffb2');
+  document.documentElement.style.setProperty('--accent','#32d6ff');
+});
+document.getElementById('themeClassic').addEventListener('click', ()=>{
+  document.documentElement.style.setProperty('--bg','#f9fbff');
+  document.documentElement.style.setProperty('--good','#2a6bd6');
+  document.documentElement.style.setProperty('--accent','#333');
+});
+document.getElementById('themeViolet').addEventListener('click', ()=>{
+  document.documentElement.style.setProperty('--bg','#120423');
+  document.documentElement.style.setProperty('--good','#c08cff');
+  document.documentElement.style.setProperty('--accent','#9bdff6');
+});
+
+/* sound toggle */
+document.getElementById('soundToggle').addEventListener('change', (e)=>{
+  state.soundOn = e.target.checked;
+  if(state.soundOn) updateHUD('Sonidos ON'); else updateHUD('Sonidos OFF');
+});
+
+/* keyboard shortcuts */
+window.addEventListener('keydown', (e)=>{
+  if(e.key === ' ') { state.active = !state.active; document.getElementById('playPause').textContent = state.active ? '⏯️ Pausa' : '▶️ Reanudar'; }
+  if(e.key === 'r') resetAll();
+  if(e.key === 'i') state.dir *= -1;
+});
+
+/* initialize some UI values */
+document.getElementById('speedVal').innerText = state.speed.toFixed(2);
+document.getElementById('unitsVal').innerText = world.unitsX;
+document.getElementById('sockXVal').innerText = state.objX;
+document.getElementById('sockX').value = state.objX;
+
+/* ensure audio context resumes on first user gesture (mobile/autoplay policy) */
+document.addEventListener('click', ()=>{ if(audioCtx && audioCtx.state === 'suspended') audioCtx.resume(); });
+
+
+</script>
+</body>
+</html>
